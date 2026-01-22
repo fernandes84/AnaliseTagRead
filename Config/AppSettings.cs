@@ -1,0 +1,167 @@
+using System.Text;
+
+namespace AnaliseTagRead.Config
+{
+    public class AppSettings
+    {
+        public string SufixoArquivo { get; set; } = "_tag_read.csv";
+        public int TempoMaximoSeguindos { get; set; } = 90;
+        public string CabecalhoCSV { get; set; } = "tipo;dispositivo;placa;pista;nome;status;data_hora_trn;data_hora_log;tempo_segundos";
+        public string SeparadorCsv { get; set; } = "\t";
+        public string SeparadorSaida { get; set; } = ";";
+        public string FormatoDataHora { get; set; } = "yyyy-MM-dd HH:mm:ss";
+        public string EmissorPermitido { get; set; } = "290";
+        public string StatusTagLido { get; set; } = "tag ok";
+        public string StatusTagNaoLido { get; set; } = "tag nok";
+
+        private static readonly string ConfigFileName = "appsettings.json";
+
+        public static AppSettings Load(string baseDirectory, Action<string> logger)
+        {
+            string configPath = Path.Combine(baseDirectory, ConfigFileName);
+
+            var defaultSettings = new AppSettings();
+
+            if (!File.Exists(configPath))
+            {
+                logger($"[INFO] Arquivo {ConfigFileName} não encontrado. Criando com valores padrão...");
+                defaultSettings.Save(baseDirectory, logger);
+                logger($"[OK] Arquivo {ConfigFileName} criado com sucesso");
+                return defaultSettings;
+            }
+
+            try
+            {
+                string json = File.ReadAllText(configPath);
+                var settings = ParseJson(json);
+
+                logger($"[OK] Configurações carregadas de {ConfigFileName}");
+                return settings;
+            }
+            catch (Exception ex)
+            {
+                logger($"[ERRO] Falha ao ler {ConfigFileName}: {ex.Message}");
+                logger($"[INFO] Recriando arquivo com valores padrão...");
+                defaultSettings.Save(baseDirectory, logger);
+                return defaultSettings;
+            }
+        }
+
+        public void Save(string baseDirectory, Action<string> logger)
+        {
+            try
+            {
+                string configPath = Path.Combine(baseDirectory, ConfigFileName);
+
+                string? directory = Path.GetDirectoryName(configPath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                var sb = new StringBuilder();
+                sb.AppendLine("{");
+                sb.AppendLine($"\t\"SufixoArquivo\": \"{EscapeJson(SufixoArquivo)}\",");
+                sb.AppendLine($"\t\"TempoMaximoSeguindos\": {TempoMaximoSeguindos},");
+                sb.AppendLine($"\t\"CabecalhoCSV\": \"{EscapeJson(CabecalhoCSV)}\",");
+                sb.AppendLine($"\t\"SeparadorCsv\": \"{EscapeJson(SeparadorCsv)}\",");
+                sb.AppendLine($"\t\"SeparadorSaida\": \"{EscapeJson(SeparadorSaida)}\",");
+                sb.AppendLine($"\t\"FormatoDataHora\": \"yyyy-MM-dd HH:mm:ss\",");
+                sb.AppendLine($"\t\"EmissorPermitido\": \"{EscapeJson(EmissorPermitido)}\"");
+                sb.AppendLine("}");
+
+                File.WriteAllText(configPath, sb.ToString(), new UTF8Encoding(false));
+
+                logger($"[DEBUG] Arquivo salvo em: {configPath}");
+            }
+            catch (Exception ex)
+            {
+                logger($"[ERRO] Falha ao salvar {ConfigFileName}: {ex.Message}");
+            }
+        }
+
+
+        private static string EscapeJson(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return value;
+
+            return value
+                .Replace("\\", "\\\\")
+                .Replace("\"", "\\\"")
+                .Replace("\n", "\\n")
+                .Replace("\r", "\\r")
+                .Replace("\t", "\\t");
+        }
+
+        private static AppSettings ParseJson(string json)
+        {
+            var settings = new AppSettings();
+
+            try
+            {
+                var lines = json.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+                foreach (var line in lines)
+                {
+                    var trimmed = line.Trim().TrimEnd(',');
+
+                    if (trimmed.Contains("\"SufixoArquivo\""))
+                        settings.SufixoArquivo = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"TempoMaximoSeguindos\""))
+                        settings.TempoMaximoSeguindos = ExtractIntValue(trimmed);
+                    else if (trimmed.Contains("\"CabecalhoCSV\""))
+                        settings.CabecalhoCSV = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"SeparadorCsv\""))
+                        settings.SeparadorCsv = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"SeparadorSaida\""))
+                        settings.SeparadorSaida = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"FormatoDataHora\""))
+                        settings.FormatoDataHora = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"EmissorPermitido\""))
+                        settings.EmissorPermitido = ExtractStringValue(trimmed);
+                }
+            }
+            catch
+            {
+                // Se falhar, retorna valores padrão
+            }
+
+            return settings;
+        }
+
+        private static string ExtractStringValue(string line)
+        {
+            var colonIndex = line.IndexOf(':');
+            if (colonIndex < 0) return string.Empty;
+
+            var valueStart = line.IndexOf('"', colonIndex + 1);
+            var valueEnd = line.LastIndexOf('"');
+
+            if (valueStart >= 0 && valueEnd > valueStart)
+            {
+                return line.Substring(valueStart + 1, valueEnd - valueStart - 1)
+                    .Replace("\\t", "\t")
+                    .Replace("\\n", "\n")
+                    .Replace("\\r", "\r")
+                    .Replace("\\\"", "\"")
+                    .Replace("\\\\", "\\");
+            }
+
+            return string.Empty;
+        }
+
+        private static int ExtractIntValue(string line)
+        {
+            var colonIndex = line.IndexOf(':');
+            if (colonIndex < 0) return 0;
+
+            var valueStr = line.Substring(colonIndex + 1).Trim().TrimEnd(',');
+
+            if (int.TryParse(valueStr, out int result))
+                return result;
+
+            return 0;
+        }
+    }
+}
