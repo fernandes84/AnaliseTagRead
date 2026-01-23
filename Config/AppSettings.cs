@@ -4,15 +4,16 @@ namespace AnaliseTagRead.Config
 {
     public class AppSettings
     {
+        // Configuráveis via appsettings.json externo
         public string SufixoArquivo { get; set; } = "_tag_read.csv";
-        public int TempoMaximoSegundos { get; set; } = 90;
-        public string CabecalhoCSV { get; set; } = "Tipo;Dispositivo;Placa;Pista;Nome;TagRead;DataHora_TRN;DataHora_LOG;▲Tempo";
-        public string SeparadorCsv { get; set; } = "\t";
+        public int TempoMaximoEmSegundos { get; set; } = 90;
         public string SeparadorSaida { get; set; } = ";";
         public string FormatoDataHora { get; set; } = "yyyy-MM-dd HH:mm:ss";
         public string EmissorPermitido { get; set; } = "290";
-        public string StatusTagLido { get; set; } = "com leitura";
-        public string StatusTagNaoLido { get; set; } = "sem leitura";
+        public string StatusTagLido { get; set; } = "Sim";
+        public string StatusTagNaoLido { get; set; } = "Não";
+        public string CabecalhoCSV { get; } = "Tipo;Dispositivo;Placa;Pista;Nome;TagRead;DataHora_TRN;DataHora_LOG;▲Tempo";
+        public string SeparadorCsv { get; } = "\t";
 
         private static readonly string ConfigFileName = "appsettings.json";
 
@@ -33,7 +34,7 @@ namespace AnaliseTagRead.Config
             {
                 string json = File.ReadAllText(configPath);
 
-                // NOVO: Detectar se é versão antiga
+                // Detectar se é versão antiga
                 if (IsOldVersion(json))
                 {
                     logger($"[INFO] Detectada versão antiga do {ConfigFileName}");
@@ -64,16 +65,17 @@ namespace AnaliseTagRead.Config
             }
         }
 
-        // NOVO: Detectar versão antiga do arquivo
+        // Detectar versão antiga do arquivo
         private static bool IsOldVersion(string json)
         {
             return json.Contains("\"NomenclaturaArquivo\"") ||
                    json.Contains("\"VariacaoTempoMaximoSegundos\"") ||
                    json.Contains("\"EstruturaArquivoSaida\"") ||
-                   json.Contains("\"IssuerPermitido\"");
+                   json.Contains("\"IssuerPermitido\"") ||
+                   json.Contains("\"CabecalhoCSV\"") ||
+                   json.Contains("\"SeparadorCsv\"");
         }
 
-        // NOVO: Migrar valores da versão antiga
         private static AppSettings MigrateFromOldVersion(string json)
         {
             var settings = new AppSettings();
@@ -87,20 +89,26 @@ namespace AnaliseTagRead.Config
                     var trimmed = line.Trim().TrimEnd(',');
 
                     // Mapear nomenclaturas antigas para novas
-                    if (trimmed.Contains("\"NomenclaturaArquivo\""))
+                    if (trimmed.Contains("\"NomenclaturaArquivo\"") || trimmed.Contains("\"SufixoArquivo\""))
                         settings.SufixoArquivo = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"VariacaoTempoMaximoSegundos\""))
-                        settings.TempoMaximoSegundos = ExtractIntValue(trimmed);
-                    else if (trimmed.Contains("\"EstruturaArquivoSaida\""))
-                        settings.CabecalhoCSV = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"IssuerPermitido\""))
+                    else if (trimmed.Contains("\"VariacaoTempoMaximoSegundos\"") || trimmed.Contains("\"TempoMaximoEmSegundos\""))
+                        settings.TempoMaximoEmSegundos = ExtractIntValue(trimmed);
+                    else if (trimmed.Contains("\"TempoMaximoSegundos\"") || trimmed.Contains("\"TempoMaximoEmSegundos\""))
+                        settings.TempoMaximoEmSegundos = ExtractIntValue(trimmed);
+                    else if (trimmed.Contains("\"TempoMaximoSeguindos\"") || trimmed.Contains("\"TempoMaximoEmSegundos\""))
+                        settings.TempoMaximoEmSegundos = ExtractIntValue(trimmed);
+                    else if (trimmed.Contains("\"IssuerPermitido\"") || trimmed.Contains("\"EmissorPermitido\""))
                         settings.EmissorPermitido = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"SeparadorCsv\""))
-                        settings.SeparadorCsv = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"SeparadorSaida\""))
                         settings.SeparadorSaida = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"FormatoDataHora\""))
                         settings.FormatoDataHora = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusTagLido\""))
+                        settings.StatusTagLido = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusTagNaoLido\""))
+                        settings.StatusTagNaoLido = ExtractStringValue(trimmed);
+                    
+                    // CabecalhoCSV e SeparadorCsv são IGNORADOS (fixos no código)
                 }
             }
             catch
@@ -126,9 +134,7 @@ namespace AnaliseTagRead.Config
                 var sb = new StringBuilder();
                 sb.AppendLine("{");
                 sb.AppendLine($"\t\"SufixoArquivo\": \"{EscapeJson(SufixoArquivo)}\",");
-                sb.AppendLine($"\t\"TempoMaximoSegundos\": {TempoMaximoSegundos},");
-                sb.AppendLine($"\t\"CabecalhoCSV\": \"{EscapeJson(CabecalhoCSV)}\",");
-                sb.AppendLine($"\t\"SeparadorCsv\": \"{EscapeJson(SeparadorCsv)}\",");
+                sb.AppendLine($"\t\"TempoMaximoEmSegundos\": {TempoMaximoEmSegundos},");
                 sb.AppendLine($"\t\"SeparadorSaida\": \"{EscapeJson(SeparadorSaida)}\",");
                 sb.AppendLine($"\t\"FormatoDataHora\": \"{EscapeJson(FormatoDataHora)}\",");
                 sb.AppendLine($"\t\"EmissorPermitido\": \"{EscapeJson(EmissorPermitido)}\",");
@@ -172,12 +178,8 @@ namespace AnaliseTagRead.Config
 
                     if (trimmed.Contains("\"SufixoArquivo\""))
                         settings.SufixoArquivo = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"TempoMaximoSegundos\""))
-                        settings.TempoMaximoSegundos = ExtractIntValue(trimmed);
-                    else if (trimmed.Contains("\"CabecalhoCSV\""))
-                        settings.CabecalhoCSV = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"SeparadorCsv\""))
-                        settings.SeparadorCsv = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"TempoMaximoEmSegundos\""))
+                        settings.TempoMaximoEmSegundos = ExtractIntValue(trimmed);
                     else if (trimmed.Contains("\"SeparadorSaida\""))
                         settings.SeparadorSaida = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"FormatoDataHora\""))
@@ -188,6 +190,8 @@ namespace AnaliseTagRead.Config
                         settings.StatusTagLido = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"StatusTagNaoLido\""))
                         settings.StatusTagNaoLido = ExtractStringValue(trimmed);
+                    
+                    // CabecalhoCSV e SeparadorCsv são IGNORADOS (fixos no código)
                 }
             }
             catch

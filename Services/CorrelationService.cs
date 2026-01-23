@@ -143,7 +143,7 @@ namespace AnaliseTagRead.Services
 
                 var timeDifference = Math.Abs((logEntry.DataHora - dataHoraDB).TotalSeconds);
 
-                if (timeDifference <= settings.TempoMaximoSegundos)
+                if (timeDifference <= settings.TempoMaximoEmSegundos)
                 {
                     result.DataHoraLOG = logEntry.DataHora;
                     result.PistaLOG = logEntry.PistaNumero;
