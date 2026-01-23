@@ -9,11 +9,9 @@ namespace AnaliseTagRead
         {
             string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
             string folderName = new DirectoryInfo(baseDirectory).Name;
-
             var logger = new LoggerService(baseDirectory);
 
             PrintHeader(logger);
-
             logger.Log($"[INFO] Diretório de execução: {baseDirectory}");
             logger.Log($"[INFO] Nome da pasta: {folderName}");
             logger.Log(string.Empty);
@@ -75,18 +73,23 @@ namespace AnaliseTagRead
                     return;
                 }
 
-                // Etapa 2: Parse Logs
+                // Etapa 2: Parse Logs (NOVO: retorna range de datas)
                 logger.Log($"[ETAPA 2/3] Processamento dos arquivos de log");
-                var indexedLogs = logParser.ParseAndIndex(logFiles);
+                var logParseResult = logParser.ParseAndIndex(logFiles);
 
-                if (indexedLogs.Count == 0)
+                if (logParseResult.IndexedLogs.Count == 0)
                 {
                     logger.Log($"[AVISO] Nenhuma entrada Tag Read válida encontrada nos logs.");
                 }
 
-                // Etapa 3: Correlação
+                // Etapa 3: Correlação (NOVO: passa range de datas)
                 logger.Log($"[ETAPA 3/3] Correlação entre CSV e Logs");
-                var results = correlationService.Correlate(csvRecords, indexedLogs);
+                var results = correlationService.Correlate(
+                    csvRecords, 
+                    logParseResult.IndexedLogs,
+                    logParseResult.PrimeiraData,
+                    logParseResult.UltimaData
+                );
 
                 // Exportar resultados
                 string outputFileName = $"{folderName}{settings.SufixoArquivo}";
@@ -126,7 +129,6 @@ namespace AnaliseTagRead
         private static void ExitWithPause(LoggerService logger)
         {
             logger.Log(string.Empty);
-
             int timeoutSeconds = 300; // 5 minutos
             int countdown = timeoutSeconds;
 
@@ -138,7 +140,7 @@ namespace AnaliseTagRead
                 int seconds = countdown % 60;
                 string timeFormatted = $"{minutes:D2}:{seconds:D2}";
 
-                Console.Write($"\rPressione qualquer tecla para sair (fechamento automático em {timeFormatted})...  ");
+                Console.Write($"\rPressione qualquer tecla para sair (fechamento automático em {timeFormatted})... ");
 
                 if (keyTask.Wait(1000))
                 {

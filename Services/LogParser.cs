@@ -22,12 +22,23 @@ namespace AnaliseTagRead.Services
             _pistaMapper = pistaMapper;
         }
 
-        public Dictionary<string, List<LogEntry>> ParseAndIndex(string[] logFiles)
+        // NOVO: Classe para retornar logs indexados + range de datas
+        public class LogParseResult
         {
-            var indexedLogs = new Dictionary<string, List<LogEntry>>(StringComparer.OrdinalIgnoreCase);
+            public Dictionary<string, List<LogEntry>> IndexedLogs { get; set; } = new Dictionary<string, List<LogEntry>>(StringComparer.OrdinalIgnoreCase);
+            public DateTime? PrimeiraData { get; set; }
+            public DateTime? UltimaData { get; set; }
+        }
+
+        public LogParseResult ParseAndIndex(string[] logFiles)
+        {
+            var result = new LogParseResult();
             int totalLines = 0;
             int validEntries = 0;
             var lanesRegistradas = new HashSet<int>();
+
+            DateTime? minDate = null;
+            DateTime? maxDate = null;
 
             _logger.Log($"[INFO] Iniciando parsing de {logFiles.Length} arquivo(s) de log...");
 
@@ -71,12 +82,20 @@ namespace AnaliseTagRead.Services
                                 Tag = match.Groups["tag"].Value
                             };
 
+                            // NOVO: Atualizar range de datas (apenas DIA, sem hora)
+                            DateTime logDate = logEntry.DataHora.Date;
+                            
+                            if (minDate == null || logDate < minDate)
+                                minDate = logDate;
+                            
+                            if (maxDate == null || logDate > maxDate)
+                                maxDate = logDate;
+
                             string tagNormalizado = logEntry.TagNormalizado;
+                            if (!result.IndexedLogs.ContainsKey(tagNormalizado))
+                                result.IndexedLogs[tagNormalizado] = new List<LogEntry>();
 
-                            if (!indexedLogs.ContainsKey(tagNormalizado))
-                                indexedLogs[tagNormalizado] = new List<LogEntry>();
-
-                            indexedLogs[tagNormalizado].Add(logEntry);
+                            result.IndexedLogs[tagNormalizado].Add(logEntry);
                             validEntries++;
 
                             int pista = logEntry.PistaNumero;
@@ -102,11 +121,24 @@ namespace AnaliseTagRead.Services
                 }
             }
 
-            _logger.Log($"[OK] Parsing concluído: {validEntries} entradas válidas de {totalLines} linhas totais");
-            _logger.Log($"[INFO] {indexedLogs.Count} dispositivos únicos indexados");
-            _logger.Log($"[INFO] {_pistaMapper.TotalPistasAprendidas} pistas únicas aprendidas dos logs");
+            result.PrimeiraData = minDate;
+            result.UltimaData = maxDate;
 
-            return indexedLogs;
+            _logger.Log($"[OK] Parsing concluído: {validEntries} entradas válidas de {totalLines} linhas totais");
+            _logger.Log($"[INFO] {result.IndexedLogs.Count} dispositivos únicos indexados");
+            _logger.Log($"[INFO] {_pistaMapper.TotalPistasAprendidas} pistas únicas aprendidas dos logs");
+            
+            // NOVO: Reportar range de datas disponíveis
+            if (minDate.HasValue && maxDate.HasValue)
+            {
+                _logger.Log($"[INFO] Range de logs disponíveis: {minDate.Value:dd/MM/yyyy} até {maxDate.Value:dd/MM/yyyy}");
+            }
+            else
+            {
+                _logger.Log($"[AVISO] Nenhuma data válida encontrada nos logs");
+            }
+
+            return result;
         }
     }
 }

@@ -11,15 +11,14 @@ namespace AnaliseTagRead.Config
         public string SeparadorSaida { get; set; } = ";";
         public string FormatoDataHora { get; set; } = "yyyy-MM-dd HH:mm:ss";
         public string EmissorPermitido { get; set; } = "290";
-        public string StatusTagLido { get; set; } = "tag ok";
-        public string StatusTagNaoLido { get; set; } = "tag nok";
+        public string StatusTagLido { get; set; } = "com tag";
+        public string StatusTagNaoLido { get; set; } = "sem tag";
 
         private static readonly string ConfigFileName = "appsettings.json";
 
         public static AppSettings Load(string baseDirectory, Action<string> logger)
         {
             string configPath = Path.Combine(baseDirectory, ConfigFileName);
-
             var defaultSettings = new AppSettings();
 
             if (!File.Exists(configPath))
@@ -34,7 +33,6 @@ namespace AnaliseTagRead.Config
             {
                 string json = File.ReadAllText(configPath);
                 var settings = ParseJson(json);
-
                 logger($"[OK] Configurações carregadas de {ConfigFileName}");
                 return settings;
             }
@@ -52,8 +50,8 @@ namespace AnaliseTagRead.Config
             try
             {
                 string configPath = Path.Combine(baseDirectory, ConfigFileName);
-
                 string? directory = Path.GetDirectoryName(configPath);
+
                 if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                 {
                     Directory.CreateDirectory(directory);
@@ -66,12 +64,13 @@ namespace AnaliseTagRead.Config
                 sb.AppendLine($"\t\"CabecalhoCSV\": \"{EscapeJson(CabecalhoCSV)}\",");
                 sb.AppendLine($"\t\"SeparadorCsv\": \"{EscapeJson(SeparadorCsv)}\",");
                 sb.AppendLine($"\t\"SeparadorSaida\": \"{EscapeJson(SeparadorSaida)}\",");
-                sb.AppendLine($"\t\"FormatoDataHora\": \"yyyy-MM-dd HH:mm:ss\",");
-                sb.AppendLine($"\t\"EmissorPermitido\": \"{EscapeJson(EmissorPermitido)}\"");
+                sb.AppendLine($"\t\"FormatoDataHora\": \"{EscapeJson(FormatoDataHora)}\",");
+                sb.AppendLine($"\t\"EmissorPermitido\": \"{EscapeJson(EmissorPermitido)}\",");
+                sb.AppendLine($"\t\"StatusTagLido\": \"{EscapeJson(StatusTagLido)}\",");
+                sb.AppendLine($"\t\"StatusTagNaoLido\": \"{EscapeJson(StatusTagNaoLido)}\"");
                 sb.AppendLine("}");
 
                 File.WriteAllText(configPath, sb.ToString(), new UTF8Encoding(false));
-
                 logger($"[DEBUG] Arquivo salvo em: {configPath}");
             }
             catch (Exception ex)
@@ -79,7 +78,6 @@ namespace AnaliseTagRead.Config
                 logger($"[ERRO] Falha ao salvar {ConfigFileName}: {ex.Message}");
             }
         }
-
 
         private static string EscapeJson(string value)
         {
@@ -120,6 +118,10 @@ namespace AnaliseTagRead.Config
                         settings.FormatoDataHora = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"EmissorPermitido\""))
                         settings.EmissorPermitido = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusTagLido\""))
+                        settings.StatusTagLido = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusTagNaoLido\""))
+                        settings.StatusTagNaoLido = ExtractStringValue(trimmed);
                 }
             }
             catch
