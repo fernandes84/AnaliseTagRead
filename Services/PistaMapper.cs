@@ -17,14 +17,14 @@ namespace AnaliseTagRead.Services
             if (idx < 0)
                 return;
 
-            string nome = origin.Substring(idx + prefix.Length).Trim();
-            if (!string.IsNullOrEmpty(nome))
-                _cache[laneId] = nome;
+            string Nome = origin.Substring(idx + prefix.Length).Trim();
+            if (!string.IsNullOrEmpty(Nome))
+                _cache[laneId] = Nome;
         }
 
-        public (string tipo, string nome) ObterTipoENome(int pista, string tipoMovimentoCsv)
+        public (string Tipo, string Nome) ObterTipoENome(int Pista, string tipoMovimentoCsv)
         {
-            if (_cache.TryGetValue(pista, out var nomeLog))
+            if (_cache.TryGetValue(Pista, out var nomeLog))
             {
                 string tipoFromCsv = tipoMovimentoCsv == "E" ? "Entrada" :
                                      tipoMovimentoCsv == "S" ? "Saida" :
@@ -32,16 +32,16 @@ namespace AnaliseTagRead.Services
                 return (tipoFromCsv, nomeLog);
             }
 
-            if (pista >= 1 && pista <= 50)
+            if (Pista >= 1 && Pista <= 50)
                 return ("Entrada", "Entrada");
 
-            if (pista >= 51 && pista <= 99)
+            if (Pista >= 51 && Pista <= 99)
                 return ("Saida", "Saida");
 
-            if (pista == 201)
+            if (Pista == 201)
                 return ("Entrada", "Ent_Virtual");
 
-            if (pista == 202)
+            if (Pista == 202)
                 return ("Saida", "Sai_Virtual");
 
             return ("Outros", "Outros");

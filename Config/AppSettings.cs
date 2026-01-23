@@ -5,14 +5,14 @@ namespace AnaliseTagRead.Config
     public class AppSettings
     {
         public string SufixoArquivo { get; set; } = "_tag_read.csv";
-        public int TempoMaximoSeguindos { get; set; } = 90;
-        public string CabecalhoCSV { get; set; } = "tipo;dispositivo;placa;pista;nome;status;data_hora_trn;data_hora_log;tempo_segundos";
+        public int TempoMaximoSegundos { get; set; } = 90;
+        public string CabecalhoCSV { get; set; } = "Tipo;Dispositivo;Placa;Pista;Nome;TagRead;DataHora_TRN;DataHora_LOG;▲Tempo";
         public string SeparadorCsv { get; set; } = "\t";
         public string SeparadorSaida { get; set; } = ";";
         public string FormatoDataHora { get; set; } = "yyyy-MM-dd HH:mm:ss";
         public string EmissorPermitido { get; set; } = "290";
-        public string StatusTagLido { get; set; } = "com tag";
-        public string StatusTagNaoLido { get; set; } = "sem tag";
+        public string StatusTagLido { get; set; } = "com leitura";
+        public string StatusTagNaoLido { get; set; } = "sem leitura";
 
         private static readonly string ConfigFileName = "appsettings.json";
 
@@ -32,6 +32,25 @@ namespace AnaliseTagRead.Config
             try
             {
                 string json = File.ReadAllText(configPath);
+
+                // NOVO: Detectar se é versão antiga
+                if (IsOldVersion(json))
+                {
+                    logger($"[INFO] Detectada versão antiga do {ConfigFileName}");
+                    logger($"[INFO] Migrando para novo formato...");
+                    
+                    // Fazer backup do arquivo antigo
+                    string backupPath = configPath.Replace(".json", $"_backup_{DateTime.Now:yyyyMMdd_HHmmss}.json");
+                    File.Copy(configPath, backupPath);
+                    logger($"[INFO] Backup criado: {Path.GetFileName(backupPath)}");
+
+                    // Tentar migrar valores do arquivo antigo
+                    var migratedSettings = MigrateFromOldVersion(json);
+                    migratedSettings.Save(baseDirectory, logger);
+                    logger($"[OK] Migração concluída com sucesso");
+                    return migratedSettings;
+                }
+
                 var settings = ParseJson(json);
                 logger($"[OK] Configurações carregadas de {ConfigFileName}");
                 return settings;
@@ -43,6 +62,53 @@ namespace AnaliseTagRead.Config
                 defaultSettings.Save(baseDirectory, logger);
                 return defaultSettings;
             }
+        }
+
+        // NOVO: Detectar versão antiga do arquivo
+        private static bool IsOldVersion(string json)
+        {
+            return json.Contains("\"NomenclaturaArquivo\"") ||
+                   json.Contains("\"VariacaoTempoMaximoSegundos\"") ||
+                   json.Contains("\"EstruturaArquivoSaida\"") ||
+                   json.Contains("\"IssuerPermitido\"");
+        }
+
+        // NOVO: Migrar valores da versão antiga
+        private static AppSettings MigrateFromOldVersion(string json)
+        {
+            var settings = new AppSettings();
+
+            try
+            {
+                var lines = json.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+                foreach (var line in lines)
+                {
+                    var trimmed = line.Trim().TrimEnd(',');
+
+                    // Mapear nomenclaturas antigas para novas
+                    if (trimmed.Contains("\"NomenclaturaArquivo\""))
+                        settings.SufixoArquivo = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"VariacaoTempoMaximoSegundos\""))
+                        settings.TempoMaximoSegundos = ExtractIntValue(trimmed);
+                    else if (trimmed.Contains("\"EstruturaArquivoSaida\""))
+                        settings.CabecalhoCSV = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"IssuerPermitido\""))
+                        settings.EmissorPermitido = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"SeparadorCsv\""))
+                        settings.SeparadorCsv = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"SeparadorSaida\""))
+                        settings.SeparadorSaida = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"FormatoDataHora\""))
+                        settings.FormatoDataHora = ExtractStringValue(trimmed);
+                }
+            }
+            catch
+            {
+                // Se falhar, retorna valores padrão
+            }
+
+            return settings;
         }
 
         public void Save(string baseDirectory, Action<string> logger)
@@ -60,7 +126,7 @@ namespace AnaliseTagRead.Config
                 var sb = new StringBuilder();
                 sb.AppendLine("{");
                 sb.AppendLine($"\t\"SufixoArquivo\": \"{EscapeJson(SufixoArquivo)}\",");
-                sb.AppendLine($"\t\"TempoMaximoSeguindos\": {TempoMaximoSeguindos},");
+                sb.AppendLine($"\t\"TempoMaximoSegundos\": {TempoMaximoSegundos},");
                 sb.AppendLine($"\t\"CabecalhoCSV\": \"{EscapeJson(CabecalhoCSV)}\",");
                 sb.AppendLine($"\t\"SeparadorCsv\": \"{EscapeJson(SeparadorCsv)}\",");
                 sb.AppendLine($"\t\"SeparadorSaida\": \"{EscapeJson(SeparadorSaida)}\",");
@@ -106,8 +172,8 @@ namespace AnaliseTagRead.Config
 
                     if (trimmed.Contains("\"SufixoArquivo\""))
                         settings.SufixoArquivo = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"TempoMaximoSeguindos\""))
-                        settings.TempoMaximoSeguindos = ExtractIntValue(trimmed);
+                    else if (trimmed.Contains("\"TempoMaximoSegundos\""))
+                        settings.TempoMaximoSegundos = ExtractIntValue(trimmed);
                     else if (trimmed.Contains("\"CabecalhoCSV\""))
                         settings.CabecalhoCSV = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"SeparadorCsv\""))

@@ -98,10 +98,10 @@ namespace AnaliseTagRead.Services
                             result.IndexedLogs[tagNormalizado].Add(logEntry);
                             validEntries++;
 
-                            int pista = logEntry.PistaNumero;
-                            if (pista > 0 && lanesRegistradas.Add(pista))
+                            int Pista = logEntry.PistaNumero;
+                            if (Pista > 0 && lanesRegistradas.Add(Pista))
                             {
-                                _pistaMapper.TryRegistrarDoLog(pista, logEntry.Origin);
+                                _pistaMapper.TryRegistrarDoLog(Pista, logEntry.Origin);
                             }
 
                             if ((i + 1) % 5000 == 0)

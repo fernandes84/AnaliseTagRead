@@ -31,7 +31,7 @@ namespace AnaliseTagRead.Models
         //    if (string.IsNullOrEmpty(Origin))
         //        return string.Empty;
         //
-        //    // Extrair apenas o nome após "SpartanPy.Lane."
+        //    // Extrair apenas o Nome após "SpartanPy.Lane."
         //    const string prefix = "SpartanPy.Lane.";
         //    int startIndex = Origin.IndexOf(prefix);
         //
@@ -43,7 +43,7 @@ namespace AnaliseTagRead.Models
         //    return string.Empty;
         //}
 
-        public int PistaNumero => int.TryParse(LaneId, out int pista) ? pista : 0;
+        public int PistaNumero => int.TryParse(LaneId, out int Pista) ? Pista : 0;
 
         public string TagNormalizado => Tag.TrimStart('0');
     }

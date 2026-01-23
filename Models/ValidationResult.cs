@@ -9,7 +9,7 @@ namespace AnaliseTagRead.Models
         public int PistaDB { get; set; }
         public DateTime? DataHoraLOG { get; set; }
         public int? PistaLOG { get; set; }
-        public bool Status { get; set; }
+        public bool TagRead { get; set; }
         public double? TimeDifferenceSeconds { get; set; }
     }
 }

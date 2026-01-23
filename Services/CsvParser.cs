@@ -40,7 +40,7 @@ namespace AnaliseTagRead.Services
                     if (isFirstLine)
                     {
                         isFirstLine = false;
-                        if (line.Contains("identificador") || line.Contains("placa") || line.Contains("data_entrada"))
+                        if (line.Contains("identificador") || line.Contains("Placa") || line.Contains("data_entrada"))
                         {
                             logger.Log($"DEBUG: Cabeçalho detectado e ignorado", false);
                             continue;
@@ -152,7 +152,7 @@ namespace AnaliseTagRead.Services
                         var parts = lines[i].Split(';');
 
                         // Espera 8 colunas:
-                        // dispositivo;placa;data_entrada;pista_entrada;status_entrada;data_saida;pista_saida;status_saida
+                        // Dispositivo;Placa;data_entrada;pista_entrada;status_entrada;data_saida;pista_saida;status_saida
                         if (parts.Length != 8)
                         {
                             lineErrors++;
@@ -240,22 +240,22 @@ namespace AnaliseTagRead.Services
                 var lines = new List<string>();
 
                 // Cabeçalho final
-                string header = "tipo;dispositivo;placa;pista;nome;status;data_hora_trn;data_hora_log;tempo_segundos";
+                string header = "Tipo;Dispositivo;Placa;Pista;Nome;TagRead;DataHora_TRN;DataHora_LOG;▲Tempo";
                 lines.Add(header);
 
                 var culturaBR = new CultureInfo("pt-BR");
 
                 foreach (var result in results)
                 {
-                    // tipo/nome conforme PistaMapper + tipo original "E"/"S"
-                    var (tipo, nomePista) = pistaMapper.ObterTipoENome(result.PistaDB, result.TipoMovimento);
+                    // Tipo/Nome conforme PistaMapper + Tipo original "E"/"S"
+                    var (Tipo, nomePista) = pistaMapper.ObterTipoENome(result.PistaDB, result.TipoMovimento);
 
                     string dataHoraTrn = result.DataHoraDB.ToString(settings.FormatoDataHora);
                     string dataHoraLog = result.DataHoraLOG.HasValue
                         ? result.DataHoraLOG.Value.ToString(settings.FormatoDataHora)
                         : string.Empty;
 
-                    string statusTexto = result.Status ? settings.StatusTagLido : settings.StatusTagNaoLido;
+                    string statusTexto = result.TagRead ? settings.StatusTagLido : settings.StatusTagNaoLido;
 
                     string tempoSegundos = result.TimeDifferenceSeconds.HasValue
                         ? result.TimeDifferenceSeconds.Value.ToString("F1", culturaBR)
@@ -263,7 +263,7 @@ namespace AnaliseTagRead.Services
 
                     string line = string.Join(settings.SeparadorSaida, new[]
                     {
-                        tipo,
+                        Tipo,
                         result.Dispositivo,
                         result.Placa,
                         result.PistaDB.ToString(),

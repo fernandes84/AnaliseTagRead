@@ -30,7 +30,7 @@ namespace AnaliseTagRead
                 if (!File.Exists(csvFilePath))
                 {
                     logger.Log($"[ERRO] CRÍTICO - Arquivo CSV não encontrado: {csvFileName}");
-                    logger.Log($"[INFO] A ferramenta espera um arquivo CSV com o mesmo nome da pasta.");
+                    logger.Log($"[INFO] A ferramenta espera um arquivo CSV com o mesmo Nome da pasta.");
                     ExitWithPause(logger);
                     return;
                 }

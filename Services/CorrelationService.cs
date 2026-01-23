@@ -84,8 +84,8 @@ namespace AnaliseTagRead.Services
 
             logger.LogProgress(totalProcessing, totalProcessing, "Correlação");
 
-            int successCount = results.Count(r => r.Status);
-            int failureCount = results.Count(r => !r.Status);
+            int successCount = results.Count(r => r.TagRead);
+            int failureCount = results.Count(r => !r.TagRead);
 
             logger.Log($"[OK] Correlação concluída - {successCount} matches encontrados, {failureCount} não encontrados");
             
@@ -113,8 +113,8 @@ namespace AnaliseTagRead.Services
         }
 
         private ValidationResult ProcessMovement(
-            string dispositivo,
-            string placa,
+            string Dispositivo,
+            string Placa,
             string tipoMovimento,
             DateTime dataHoraDB,
             int pistaDB,
@@ -122,19 +122,19 @@ namespace AnaliseTagRead.Services
         {
             var result = new ValidationResult
             {
-                Dispositivo = dispositivo,
-                Placa = placa,
+                Dispositivo = Dispositivo,
+                Placa = Placa,
                 TipoMovimento = tipoMovimento, // "E" ou "S"
                 DataHoraDB = dataHoraDB,
                 PistaDB = pistaDB,
-                Status = false,
+                TagRead = false,
                 TimeDifferenceSeconds = null
             };
 
-            if (!indexedLogs.ContainsKey(dispositivo))
+            if (!indexedLogs.ContainsKey(Dispositivo))
                 return result;
 
-            var candidateLogs = indexedLogs[dispositivo];
+            var candidateLogs = indexedLogs[Dispositivo];
 
             foreach (var logEntry in candidateLogs)
             {
@@ -143,11 +143,11 @@ namespace AnaliseTagRead.Services
 
                 var timeDifference = Math.Abs((logEntry.DataHora - dataHoraDB).TotalSeconds);
 
-                if (timeDifference <= settings.TempoMaximoSeguindos)
+                if (timeDifference <= settings.TempoMaximoSegundos)
                 {
                     result.DataHoraLOG = logEntry.DataHora;
                     result.PistaLOG = logEntry.PistaNumero;
-                    result.Status = true;
+                    result.TagRead = true;
                     result.TimeDifferenceSeconds = Math.Round(timeDifference, 2);
                     break;
                 }
