@@ -1,0 +1,10 @@
+{
+    "dotnet.restoreOnSave": false,
+    "dotnet.automaticallyCreateSolution": false,
+    "dotnet.server.useOmnisharp": true,
+    "files.exclude": {
+      "**/bin": true,
+      "**/obj": true
+    }
+  }
+  
