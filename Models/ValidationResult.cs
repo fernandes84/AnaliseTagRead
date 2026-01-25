@@ -11,5 +11,6 @@ namespace AnaliseTagRead.Models
         public int? PistaLOG { get; set; }
         public bool TagRead { get; set; }
         public double? TimeDifferenceSeconds { get; set; }
+        public bool EhTransacaoAutomatica { get; set; } = true;
     }
 }

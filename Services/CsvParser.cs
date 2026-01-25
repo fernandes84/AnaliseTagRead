@@ -231,19 +231,21 @@ namespace AnaliseTagRead.Services
         /// <summary>
         /// Exporta resultados da correlação para CSV final
         /// </summary>
+        // ✅ MÉTODO ExportResults COMPLETO E MODIFICADO
+// O restante do CsvParser.cs permanece EXATAMENTE IGUAL
+
         public void ExportResults(string outputPath, List<ValidationResult> results)
         {
-            logger.Log($"INFO: Exportando resultados para {Path.GetFileName(outputPath)}...");
+            logger.Log($"[INFO] Exportando resultados para {Path.GetFileName(outputPath)}...");
 
             try
             {
                 var lines = new List<string>();
-
-                // Cabeçalho final
-                string header = "Tipo;Dispositivo;Placa;Pista;Nome;TagRead;DataHora_TRN;DataHora_LOG;▲Tempo";
-                lines.Add(header);
-
                 var culturaBR = new CultureInfo("pt-BR");
+
+                // ✅ CABEÇALHO ATUALIZADO (agora vem do AppSettings com coluna TRN)
+                string header = settings.CabecalhoCSV;
+                lines.Add(header);
 
                 foreach (var result in results)
                 {
@@ -261,6 +263,11 @@ namespace AnaliseTagRead.Services
                         ? result.TimeDifferenceSeconds.Value.ToString("F1", culturaBR)
                         : string.Empty;
 
+                    // ✅ NOVA COLUNA TRN: Aut ou Man
+                    string tipoTransacao = result.EhTransacaoAutomatica 
+                        ? settings.StatusTransacaoAutomatica 
+                        : settings.StatusTransacaoManual;
+
                     string line = string.Join(settings.SeparadorSaida, new[]
                     {
                         Tipo,
@@ -271,20 +278,22 @@ namespace AnaliseTagRead.Services
                         statusTexto,
                         dataHoraTrn,
                         dataHoraLog,
-                        tempoSegundos
+                        tempoSegundos,
+                        tipoTransacao
                     });
 
                     lines.Add(line);
                 }
 
                 File.WriteAllLines(outputPath, lines, Encoding.UTF8);
-                logger.Log($"OK: Exportação concluída: {results.Count} registros salvos (+ cabeçalho)");
+                logger.Log($"[OK] Exportação concluída: {results.Count} registros salvos (+ cabeçalho)");
             }
             catch (Exception ex)
             {
-                logger.Log($"ERRO: Falha ao exportar resultados: {ex.Message}");
+                logger.Log($"[ERRO] Falha ao exportar resultados: {ex.Message}");
                 throw;
             }
         }
+
     }
 }
