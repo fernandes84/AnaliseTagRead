@@ -30,7 +30,7 @@ namespace AnaliseTagRead
                 if (!File.Exists(csvFilePath))
                 {
                     logger.Log($"[ERRO] CRÍTICO - Arquivo CSV não encontrado: {csvFileName}");
-                    logger.Log($"[INFO] A ferramenta espera um arquivo CSV com o mesmo Nome da pasta.");
+                    logger.Log($"[INFO] A ferramenta espera um arquivo CSV com o mesmo nome da pasta.");
                     ExitWithPause(logger);
                     return;
                 }
@@ -91,12 +91,19 @@ namespace AnaliseTagRead
                     logParseResult.UltimaData
                 );
 
-                // Exportar resultados
+                // Exportar resultados detalhados
                 string outputFileName = $"{folderName}{settings.SufixoArquivo}";
                 string outputPath = Path.Combine(baseDirectory, outputFileName);
                 csvParser.ExportResults(outputPath, results);
 
-                PrintFooter(logger, outputFileName);
+                // NOVO: Gerar arquivo de resumo
+                logger.Log(string.Empty);
+                var resumoService = new ResumoService(logger, pistaMapper);
+                string resumoFileName = $"{folderName}_resumo{settings.SufixoArquivo}";
+                string resumoPath = Path.Combine(baseDirectory, resumoFileName);
+                resumoService.GerarResumo(results, resumoPath, settings);
+
+                PrintFooter(logger, outputFileName, resumoFileName);
             }
             catch (Exception ex)
             {
@@ -115,13 +122,14 @@ namespace AnaliseTagRead
             logger.Log("========================================");
         }
 
-        private static void PrintFooter(LoggerService logger, string outputFileName)
+        private static void PrintFooter(LoggerService logger, string outputFileName, string resumoFileName)
         {
             logger.Log(string.Empty);
             logger.Log("========================================");
             logger.Log("  Processamento Concluído com Sucesso!");
             logger.Log("========================================");
-            logger.Log($"[INFO] Arquivo gerado: {outputFileName}");
+            logger.Log($"[INFO] Arquivo detalhado: {outputFileName}");
+            logger.Log($"[INFO] Arquivo resumo: {resumoFileName}");
             logger.Log($"[INFO] Log de execução: {Path.GetFileName(logger.GetLogFilePath())}");
             logger.Log($"[INFO] Configuração: appsettings.json");
         }
