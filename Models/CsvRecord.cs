@@ -10,6 +10,7 @@ namespace AnaliseTagRead.Models
         public DateTime DataHoraSaida { get; set; }
         public int PistaSaida { get; set; }
         public int StatusSaida { get; set; }
+
         public string DispositivoNormalizado => Dispositivo.TrimStart('0');
     }
 }

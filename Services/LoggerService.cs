@@ -1,85 +1,60 @@
+using System.Text;
+
 namespace AnaliseTagRead.Services
 {
     public class LoggerService
     {
-        private readonly string logFilePath;
-        private readonly object lockObj = new object();
-        private int lastProgressLength = 0;
+        private readonly string _logFilePath;
+        private readonly object _lockObject = new object();
 
         public LoggerService(string baseDirectory)
         {
-            // Nome do log baseado apenas na DATA (sem hora)
-            string dateStamp = DateTime.Now.ToString("yyyyMMdd");
-            logFilePath = Path.Combine(baseDirectory, $"AnaliseTagRead_{dateStamp}.log");
-
-            // Se já existe log do dia, adicionar separador de execução
-            if (File.Exists(logFilePath))
-            {
-                string separator = $"\n{new string('=', 80)}\n" +
-                                  $"NOVA EXECUÇÃO - {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n" +
-                                  $"{new string('=', 80)}\n";
-                File.AppendAllText(logFilePath, separator);
-            }
+            // ✅ CORRIGIDO: Apenas DATA (sem hora), um log por dia
+            string timestamp = DateTime.Now.ToString("yyyyMMdd");
+            _logFilePath = Path.Combine(baseDirectory, $"AnaliseTagRead_{timestamp}.log");
         }
 
-        public void Log(string message, bool writeToConsole = true)
+        public void Log(string message, bool writeToFile = true)
         {
-            string timestampedMessage = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {message}";
+            Console.WriteLine(message);
 
-            lock (lockObj)
+            if (writeToFile)
             {
-                try
+                lock (_lockObject)
                 {
-                    File.AppendAllText(logFilePath, timestampedMessage + Environment.NewLine);
+                    try
+                    {
+                        // ✅ Append ao arquivo do dia (não sobrescreve)
+                        File.AppendAllText(_logFilePath, message + Environment.NewLine, Encoding.UTF8);
+                    }
+                    catch { }
                 }
-                catch
-                {
-                    // Silenciar erros de escrita
-                }
-            }
-
-            if (writeToConsole)
-            {
-                Console.WriteLine(message);
             }
         }
 
         public void LogProgress(int current, int total, string action)
         {
-            double percentage = (double)current / total * 100;
+            if (total <= 0) return;
+
+            double percentage = (current * 100.0) / total;
             int barLength = 40;
-            int filledLength = (int)(barLength * current / total);
-            string bar = new string('█', filledLength) + new string('░', barLength - filledLength);
-            string message = $"{action}: [{bar}] {percentage:F1}% ({current}/{total})";
+            int filled = (int)((current / (double)total) * barLength);
 
-            lock (lockObj)
+            var bar = new StringBuilder();
+            bar.Append('[');
+            bar.Append(new string('█', filled));
+            bar.Append(new string('░', barLength - filled));
+            bar.Append(']');
+
+            string progressText = $"\r{action}: {bar} {percentage:F1}% ({current:N0}/{total:N0})";
+            Console.Write(progressText);
+
+            if (current == total)
             {
-                // Limpar linha anterior
-                Console.Write(new string('\r', lastProgressLength));
-                Console.Write('\r');
-
-                // Escrever nova linha
-                Console.Write(message);
-                lastProgressLength = message.Length;
-
-                // Gravar no log a cada 100 registros ou no final
-                if (current % 100 == 0 || current == total)
-                {
-                    try
-                    {
-                        File.AppendAllText(logFilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {action} {percentage:F1}% ({current}/{total}){Environment.NewLine}");
-                    }
-                    catch { }
-                }
-
-                if (current == total)
-                {
-                    Console.WriteLine();
-                    lastProgressLength = 0;
-                }
+                Console.WriteLine();
             }
         }
 
-        public string GetLogFilePath() => logFilePath;
+        public string GetLogFilePath() => _logFilePath;
     }
 }

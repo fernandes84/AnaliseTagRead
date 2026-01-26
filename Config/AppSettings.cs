@@ -4,20 +4,22 @@ namespace AnaliseTagRead.Config
 {
     public class AppSettings
     {
-        // Configuráveis via appsettings.json externo
-        public string SufixoArquivo { get; set; } = "_tag_read.csv";
-        public int DeltaTempoAut { get; set; } = 90;
+        // Sufixos de arquivos
+        public string SufixoArqTags { get; set; } = "_tag_read.csv";
+        public string SufixoArqPlacas { get; set; } = "_placa_read.csv";
+        public int DeltaTempoAut { get; set; } = 300;
         public int DeltaTempoMan { get; set; } = 600;
         public string SeparadorSaida { get; set; } = ";";
         public string FormatoDataHora { get; set; } = "yyyy-MM-dd HH:mm:ss";
         public string EmissorPermitido { get; set; } = "290";
         public string StatusTagLido { get; set; } = "Sim";
         public string StatusTagNaoLido { get; set; } = "Não";
-        public string StatusTransacaoAutomatica { get; set; } = "Aut";
-        public string StatusTransacaoManual { get; set; } = "Man";
+        public string StatusPlacaLida { get; set; } = "Sim";
+        public string StatusPlacaNaoLida { get; set; } = "Não";
+        public string StatusTrnAut { get; set; } = "Aut";
+        public string StatusTrnMan { get; set; } = "Man";
         
-        // Cabeçalho e separador CSV são FIXOS (não configuráveis)
-        public string CabecalhoCSV { get; } = "Tipo;Dispositivo;Placa;Pista;Nome;TagRead;DataHora_TRN;DataHora_LOG;▲Tempo;TRN";
+        // Separador CSV interno (fixo)
         public string SeparadorCsv { get; } = "\t";
 
         private static readonly string ConfigFileName = "appsettings.json";
@@ -39,7 +41,6 @@ namespace AnaliseTagRead.Config
             {
                 string json = File.ReadAllText(configPath);
 
-                // Detectar se é versão antiga
                 if (IsOldVersion(json))
                 {
                     logger($"[INFO] Detectada versão antiga do {ConfigFileName}");
@@ -70,13 +71,11 @@ namespace AnaliseTagRead.Config
 
         private static bool IsOldVersion(string json)
         {
-            return json.Contains("\"NomenclaturaArquivo\"") ||
+            return json.Contains("\"SufixoArquivo\"") ||
+                   json.Contains("\"NomenclaturaArquivo\"") ||
                    json.Contains("\"VariacaoTempoMaximoSegundos\"") ||
                    json.Contains("\"TempoMaximoEmSegundos\"") ||
-                   json.Contains("\"TempoMaximoSegundos\"") ||
-                   json.Contains("\"IssuerPermitido\"") ||
-                   json.Contains("\"JanelaCorrelacaoSegundos\"") ||
-                   json.Contains("\"ToleranciaTemporalSegundos\"");
+                   json.Contains("\"IssuerPermitido\"");
         }
 
         private static AppSettings MigrateFromOldVersion(string json)
@@ -91,24 +90,15 @@ namespace AnaliseTagRead.Config
                 {
                     var trimmed = line.Trim().TrimEnd(',');
 
-                    // Mapear nomenclaturas antigas para novas
-                    if (trimmed.Contains("\"NomenclaturaArquivo\"") || trimmed.Contains("\"SufixoArquivo\""))
-                        settings.SufixoArquivo = ExtractStringValue(trimmed);
-                    
-                    // ✅ MIGRAÇÃO: Todos esses nomes antigos viram DeltaTempoAut
-                    else if (trimmed.Contains("\"VariacaoTempoMaximoSegundos\"") || 
-                             trimmed.Contains("\"TempoMaximoEmSegundos\"") ||
-                             trimmed.Contains("\"TempoMaximoSegundos\"") ||
-                             trimmed.Contains("\"JanelaCorrelacaoSegundos\"") ||
-                             trimmed.Contains("\"ToleranciaTemporalSegundos\"") ||
-                             trimmed.Contains("\"DeltaTempoAut\""))
+                    if (trimmed.Contains("\"SufixoArquivo\"") || trimmed.Contains("\"NomenclaturaArquivo\"") || trimmed.Contains("\"SufixoArqTags\""))
+                        settings.SufixoArqTags = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"SufixoArqPlacas\""))
+                        settings.SufixoArqPlacas = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"DeltaTempoAut\"") || trimmed.Contains("\"TempoMaximoEmSegundos\"") || trimmed.Contains("\"VariacaoTempoMaximoSegundos\""))
                         settings.DeltaTempoAut = ExtractIntValue(trimmed);
-                    
-                    // ✅ NOVO: DeltaTempoMan
                     else if (trimmed.Contains("\"DeltaTempoMan\""))
                         settings.DeltaTempoMan = ExtractIntValue(trimmed);
-                    
-                    else if (trimmed.Contains("\"IssuerPermitido\"") || trimmed.Contains("\"EmissorPermitido\""))
+                    else if (trimmed.Contains("\"EmissorPermitido\"") || trimmed.Contains("\"IssuerPermitido\""))
                         settings.EmissorPermitido = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"SeparadorSaida\""))
                         settings.SeparadorSaida = ExtractStringValue(trimmed);
@@ -118,16 +108,17 @@ namespace AnaliseTagRead.Config
                         settings.StatusTagLido = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"StatusTagNaoLido\""))
                         settings.StatusTagNaoLido = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"StatusTransacaoAutomatica\""))
-                        settings.StatusTransacaoAutomatica = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"StatusTransacaoManual\""))
-                        settings.StatusTransacaoManual = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusPlacaLida\""))
+                        settings.StatusPlacaLida = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusPlacaNaoLida\""))
+                        settings.StatusPlacaNaoLida = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusTrnAut\""))
+                        settings.StatusTrnAut = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusTrnMan\""))
+                        settings.StatusTrnMan = ExtractStringValue(trimmed);
                 }
             }
-            catch
-            {
-                // Se falhar, retorna valores padrão
-            }
+            catch { }
 
             return settings;
         }
@@ -146,7 +137,8 @@ namespace AnaliseTagRead.Config
 
                 var sb = new StringBuilder();
                 sb.AppendLine("{");
-                sb.AppendLine($"\t\"SufixoArquivo\": \"{EscapeJson(SufixoArquivo)}\",");
+                sb.AppendLine($"\t\"SufixoArqTags\": \"{EscapeJson(SufixoArqTags)}\",");
+                sb.AppendLine($"\t\"SufixoArqPlacas\": \"{EscapeJson(SufixoArqPlacas)}\",");
                 sb.AppendLine($"\t\"DeltaTempoAut\": {DeltaTempoAut},");
                 sb.AppendLine($"\t\"DeltaTempoMan\": {DeltaTempoMan},");
                 sb.AppendLine($"\t\"SeparadorSaida\": \"{EscapeJson(SeparadorSaida)}\",");
@@ -154,8 +146,10 @@ namespace AnaliseTagRead.Config
                 sb.AppendLine($"\t\"EmissorPermitido\": \"{EscapeJson(EmissorPermitido)}\",");
                 sb.AppendLine($"\t\"StatusTagLido\": \"{EscapeJson(StatusTagLido)}\",");
                 sb.AppendLine($"\t\"StatusTagNaoLido\": \"{EscapeJson(StatusTagNaoLido)}\",");
-                sb.AppendLine($"\t\"StatusTransacaoAutomatica\": \"{EscapeJson(StatusTransacaoAutomatica)}\",");
-                sb.AppendLine($"\t\"StatusTransacaoManual\": \"{EscapeJson(StatusTransacaoManual)}\"");
+                sb.AppendLine($"\t\"StatusPlacaLida\": \"{EscapeJson(StatusPlacaLida)}\",");
+                sb.AppendLine($"\t\"StatusPlacaNaoLida\": \"{EscapeJson(StatusPlacaNaoLida)}\",");
+                sb.AppendLine($"\t\"StatusTrnAut\": \"{EscapeJson(StatusTrnAut)}\",");
+                sb.AppendLine($"\t\"StatusTrnMan\": \"{EscapeJson(StatusTrnMan)}\"");
                 sb.AppendLine("}");
 
                 File.WriteAllText(configPath, sb.ToString(), new UTF8Encoding(false));
@@ -192,8 +186,10 @@ namespace AnaliseTagRead.Config
                 {
                     var trimmed = line.Trim().TrimEnd(',');
 
-                    if (trimmed.Contains("\"SufixoArquivo\""))
-                        settings.SufixoArquivo = ExtractStringValue(trimmed);
+                    if (trimmed.Contains("\"SufixoArqTags\""))
+                        settings.SufixoArqTags = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"SufixoArqPlacas\""))
+                        settings.SufixoArqPlacas = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"DeltaTempoAut\""))
                         settings.DeltaTempoAut = ExtractIntValue(trimmed);
                     else if (trimmed.Contains("\"DeltaTempoMan\""))
@@ -208,16 +204,17 @@ namespace AnaliseTagRead.Config
                         settings.StatusTagLido = ExtractStringValue(trimmed);
                     else if (trimmed.Contains("\"StatusTagNaoLido\""))
                         settings.StatusTagNaoLido = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"StatusTransacaoAutomatica\""))
-                        settings.StatusTransacaoAutomatica = ExtractStringValue(trimmed);
-                    else if (trimmed.Contains("\"StatusTransacaoManual\""))
-                        settings.StatusTransacaoManual = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusPlacaLida\""))
+                        settings.StatusPlacaLida = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusPlacaNaoLida\""))
+                        settings.StatusPlacaNaoLida = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusTrnAut\""))
+                        settings.StatusTrnAut = ExtractStringValue(trimmed);
+                    else if (trimmed.Contains("\"StatusTrnMan\""))
+                        settings.StatusTrnMan = ExtractStringValue(trimmed);
                 }
             }
-            catch
-            {
-                // Se falhar, retorna valores padrão
-            }
+            catch { }
 
             return settings;
         }

@@ -1,52 +1,111 @@
 namespace AnaliseTagRead.Services
 {
+    /// <summary>
+    /// Mapeia números de pistas para nomes aprendidos dos logs.
+    /// Prioriza nomes reais extraídos de "SpartanPy.Lane.XXXXX" sobre nomes genéricos.
+    /// </summary>
     public class PistaMapper
     {
-        private readonly Dictionary<int, string> _cache = new Dictionary<int, string>();
+        private readonly Dictionary<int, string> _nomesPistas = new Dictionary<int, string>();
+        private readonly object _lockObject = new object();
 
-        public void TryRegistrarDoLog(int laneId, string origin)
+        /// <summary>
+        /// Registra nome de pista extraído do campo Origin do log.
+        /// Só registra na PRIMEIRA ocorrência (evita sobrescrever).
+        /// </summary>
+        public void TryRegistrarDoLog(int numeroPista, string origin)
         {
-            if (laneId <= 0 || _cache.ContainsKey(laneId))
-                return;
+            if (numeroPista <= 0) return;
+            
+            lock (_lockObject)
+            {
+                // Só registra se ainda NÃO conhece essa pista
+                if (_nomesPistas.ContainsKey(numeroPista)) return;
 
-            if (string.IsNullOrWhiteSpace(origin))
-                return;
-
-            const string prefix = "SpartanPy.Lane.";
-            int idx = origin.IndexOf(prefix, StringComparison.OrdinalIgnoreCase);
-            if (idx < 0)
-                return;
-
-            string Nome = origin.Substring(idx + prefix.Length).Trim();
-            if (!string.IsNullOrEmpty(Nome))
-                _cache[laneId] = Nome;
+                string nomeLimpo = LimparNomePista(origin);
+                if (!string.IsNullOrWhiteSpace(nomeLimpo))
+                {
+                    _nomesPistas[numeroPista] = nomeLimpo;
+                }
+            }
         }
 
-        public (string Tipo, string Nome) ObterTipoENome(int Pista, string tipoMovimentoCsv)
+        /// <summary>
+        /// Obtém tipo (Entrada/Saida) e nome da pista.
+        /// Usa nome aprendido do log OU gera genérico sob demanda.
+        /// </summary>
+        public (string Tipo, string Nome) ObterTipoENome(int numeroPista, string tipoMovimento)
         {
-            if (_cache.TryGetValue(Pista, out var nomeLog))
+            string tipo = tipoMovimento == "E" ? "Entrada" : "Saida";
+            
+            string nome;
+            lock (_lockObject)
             {
-                string tipoFromCsv = tipoMovimentoCsv == "E" ? "Entrada" :
-                                     tipoMovimentoCsv == "S" ? "Saida" :
-                                     "Outros";
-                return (tipoFromCsv, nomeLog);
+                nome = _nomesPistas.ContainsKey(numeroPista) 
+                    ? _nomesPistas[numeroPista] 
+                    : GerarNomeGenerico(numeroPista, tipoMovimento);
             }
 
-            if (Pista >= 1 && Pista <= 50)
-                return ("Entrada", "Entrada");
-
-            if (Pista >= 51 && Pista <= 99)
-                return ("Saida", "Saida");
-
-            if (Pista == 201)
-                return ("Entrada", "Ent_Virtual");
-
-            if (Pista == 202)
-                return ("Saida", "Sai_Virtual");
-
-            return ("Outros", "Outros");
+            return (tipo, nome);
         }
 
-        public int TotalPistasAprendidas => _cache.Count;
+        /// <summary>
+        /// Retorna estatísticas de pistas aprendidas (para debug)
+        /// </summary>
+        public int TotalPistasAprendidas()
+        {
+            lock (_lockObject)
+            {
+                return _nomesPistas.Count;
+            }
+        }
+
+        /// <summary>
+        /// Remove prefixos do campo Origin para extrair nome limpo da pista
+        /// </summary>
+        private string LimparNomePista(string origin)
+        {
+            if (string.IsNullOrWhiteSpace(origin)) return string.Empty;
+
+            string limpo = origin.Trim();
+            
+            // Remover prefixos conhecidos (em ordem de especificidade)
+            string[] prefixosRemover = { 
+                "SpartanPy.Lane.", 
+                "SpartanPy.", 
+                "Lane." 
+            };
+
+            foreach (var prefixo in prefixosRemover)
+            {
+                if (limpo.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase))
+                {
+                    limpo = limpo.Substring(prefixo.Length);
+                    break; // Remove apenas o primeiro match
+                }
+            }
+
+            return limpo.Trim();
+        }
+
+        /// <summary>
+        /// Gera nome genérico quando não há nome real disponível
+        /// </summary>
+        private string GerarNomeGenerico(int numeroPista, string tipoMovimento)
+        {
+            // Pistas virtuais têm nomes especiais
+            if (numeroPista == 201) return "Ent_Virtual";
+            if (numeroPista == 202) return "Sai_Virtual";
+
+            // Pistas normais: formato "Entrada 01" ou "Saida 55"
+            if (tipoMovimento == "E")
+            {
+                return $"Entrada {numeroPista:D2}";
+            }
+            else
+            {
+                return $"Saida {numeroPista:D2}";
+            }
+        }
     }
 }

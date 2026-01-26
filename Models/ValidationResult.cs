@@ -4,7 +4,7 @@ namespace AnaliseTagRead.Models
     {
         public string Dispositivo { get; set; } = string.Empty;
         public string Placa { get; set; } = string.Empty;
-        public string TipoMovimento { get; set; } = string.Empty; // "E" ou "S"
+        public string TipoMovimento { get; set; } = string.Empty;
         public DateTime DataHoraDB { get; set; }
         public int PistaDB { get; set; }
         public DateTime? DataHoraLOG { get; set; }
